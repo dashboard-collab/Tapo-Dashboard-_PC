@@ -7,34 +7,37 @@ import { Thermometer, Droplets, Clock, CheckSquare, Square } from 'lucide-react'
 import { CONFIG } from '../config';
 
 // 100% Custom React Legend (Rendered outside Recharts completely to avoid SVG disappearing bugs)
-const CustomLegend = ({ payload, onHover }) => {
+const CustomLegend = ({ payload, onHover, type }) => {
   if (!payload || payload.length === 0) return null;
   
   return (
     <div className="custom-legend">
-      {payload.map((entry, index) => (
-        <div 
-          key={`item-${index}`} 
-          className="custom-legend-item"
-          onMouseEnter={() => onHover && onHover(entry.id)}
-          onMouseLeave={() => onHover && onHover(null)}
-          style={{ 
-            boxShadow: entry.isHovered ? `0 0 12px ${entry.color}` : '0 4px 12px rgba(0, 0, 0, 0.15)',
-            borderColor: entry.isHovered ? entry.color : 'rgba(255, 255, 255, 0.1)',
-            cursor: 'pointer',
-            transform: entry.isHovered ? 'translateY(-2px)' : 'none'
-          }}
-        >
-          <div className="legend-text-container">
-            <span className="legend-name">{entry.icon} {entry.name}</span>
-            <span className="legend-axis">{entry.axis}</span>
+      {payload.map((entry, index) => {
+        const valText = type === 'temp' ? entry.latestTemp : entry.latestHum;
+        return (
+          <div 
+            key={`item-${index}`} 
+            className="custom-legend-item"
+            onMouseEnter={() => onHover && onHover(entry.id)}
+            onMouseLeave={() => onHover && onHover(null)}
+            style={{ 
+              boxShadow: entry.isHovered ? `0 0 12px ${entry.color}` : '0 4px 12px rgba(0, 0, 0, 0.15)',
+              borderColor: entry.isHovered ? entry.color : 'rgba(255, 255, 255, 0.1)',
+              cursor: 'pointer',
+              transform: entry.isHovered ? 'translateY(-2px)' : 'none'
+            }}
+          >
+            <div className="legend-text-container">
+              <span className="legend-name">{entry.icon} {entry.name}</span>
+              <span className="legend-axis">{valText}</span>
+            </div>
+            <svg width="26" height="12" viewBox="0 0 32 14" style={{ flexShrink: 0 }}>
+              <path strokeWidth={entry.isHovered ? "4" : "3"} fill="none" stroke={entry.color} d="M0,7 h12 m8,0 h12" />
+              <circle cx="16" cy="7" r={entry.isHovered ? "5" : "4"} fill="var(--bg-dark)" stroke={entry.color} strokeWidth="3" />
+            </svg>
           </div>
-          <svg width="26" height="12" viewBox="0 0 32 14" style={{ flexShrink: 0 }}>
-            <path strokeWidth={entry.isHovered ? "4" : "3"} fill="none" stroke={entry.color} d="M0,7 h12 m8,0 h12" />
-            <circle cx="16" cy="7" r={entry.isHovered ? "5" : "4"} fill="var(--bg-dark)" stroke={entry.color} strokeWidth="3" />
-          </svg>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 };
@@ -250,17 +253,18 @@ export default function Dashboard() {
     return CONFIG.rooms
       .filter(room => visibleRooms[room.id])
       .map(room => {
-        const axisText = room.id.includes('fridge') ? '(แกนขวา)' : '(แกนซ้าย)';
+        const stats = latestValues[room.id];
         return {
           id: room.id,
           icon: room.icon,
           name: room.sheetName,
-          axis: axisText,
+          latestTemp: stats ? `${stats.temp}°C` : 'N/A',
+          latestHum: stats ? `${stats.hum}%` : 'N/A',
           color: room.color,
           isHovered: hoveredRoom === room.id
         };
       });
-  }, [visibleRooms, hoveredRoom]);
+  }, [visibleRooms, hoveredRoom, latestValues]);
 
   if (loading && data.length === 0) {
     return <div className="loading">Loading dashboard data from Google Sheets...</div>;
@@ -353,56 +357,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Latest Values Section */}
-      <div className="averages-container">
-        <h3>📊 ค่าปัจจุบันล่าสุด (Current Status)</h3>
-        <div className="stats-grid">
-          {CONFIG.rooms.map(room => {
-            if (!visibleRooms[room.id]) return null;
-            const stats = latestValues[room.id];
-            const alertClass = stats.isAlert ? 'alert-danger' : '';
-            
-            const renderTrend = (trendVal) => {
-              if (trendVal === 1) return <span className="trend-indicator trend-up">▲</span>;
-              if (trendVal === -1) return <span className="trend-indicator trend-down">▼</span>;
-              return <span className="trend-indicator trend-stable">−</span>;
-            };
 
-            return (
-              <div key={`latest-${room.id}`} className={`glass-panel stat-card ${alertClass}`} style={{ '--card-color': room.color }}>
-                <div className="stat-title" style={{color: room.color}}>
-                  {room.icon} {room.sheetName}
-                  {stats.isAlert && <span style={{marginLeft: '8px', color: '#ef4444'}}>⚠️ ผิดปกติ</span>}
-                </div>
-                <div className="stat-values-row">
-                  <div>
-                    <span className="stat-label">อุณหภูมิล่าสุด:</span>
-                    <span className={`stat-val ${stats.tempAlert ? 'text-glow-danger' : ''}`}>
-                      {stats.temp}°C {renderTrend(stats.tempTrend)}
-                    </span>
-                    <div className="stat-mini-stats">
-                      <span>H: {stats.tempMax}°</span>
-                      <span>L: {stats.tempMin}°</span>
-                      <span className="stat-avg">Avg: {stats.tempAvg}°</span>
-                    </div>
-                  </div>
-                  <div>
-                    <span className="stat-label">ความชื้นล่าสุด:</span>
-                    <span className={`stat-val ${stats.humAlert ? 'text-glow-danger' : ''}`}>
-                      {stats.hum}% {renderTrend(stats.humTrend)}
-                    </span>
-                    <div className="stat-mini-stats">
-                      <span>H: {stats.humMax}%</span>
-                      <span>L: {stats.humMin}%</span>
-                      <span className="stat-avg">Avg: {stats.humAvg}%</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
 
       {/* Charts Section - Side by Side */}
       <div className="charts-grid-side-by-side">
@@ -411,7 +366,7 @@ export default function Dashboard() {
         <div className="glass-panel chart-container">
           <h3><Thermometer size={24} color="#ef4444" style={{marginRight: 8}} /> กราฟอุณหภูมิ (°C)</h3>
           
-          <CustomLegend payload={legendPayload} onHover={setHoveredRoom} />
+          <CustomLegend payload={legendPayload} onHover={setHoveredRoom} type="temp" />
           
           <div style={{ flex: 1, minHeight: 0 }}>
             <ResponsiveContainer width="100%" height="100%">
@@ -427,8 +382,7 @@ export default function Dashboard() {
                     return val;
                   }}
                 />
-                <YAxis yAxisId="left" stroke={leftAxisColor} tick={{fill: leftAxisColor, fontWeight: leftAxisWeight}} domain={['auto', 'auto']} style={{ filter: leftAxisFilter, transition: 'all 0.3s ease' }} />
-                <YAxis yAxisId="right" orientation="right" stroke={rightAxisColor} tick={{fill: rightAxisColor, fontWeight: rightAxisWeight}} domain={['auto', 'auto']} style={{ filter: rightAxisFilter, transition: 'all 0.3s ease' }} />
+                <YAxis stroke={leftAxisColor} tick={{fill: leftAxisColor, fontWeight: leftAxisWeight}} domain={['auto', 'auto']} style={{ filter: leftAxisFilter, transition: 'all 0.3s ease' }} />
                 <Tooltip 
                   contentStyle={{ 
                     backgroundColor: 'rgba(15, 23, 42, 0.65)', 
@@ -449,11 +403,8 @@ export default function Dashboard() {
                   const isHovered = hoveredRoom === room.id;
                   const isOthersHovered = hoveredRoom !== null && hoveredRoom !== room.id;
                   
-                  const yAxisId = room.id.includes('fridge') ? 'right' : 'left';
-                  
                   return (
                     <Line 
-                      yAxisId={yAxisId}
                       key={`${room.id}_temp`}
                       type="monotone" 
                       dataKey={`${room.id}_temp`} 
@@ -482,7 +433,7 @@ export default function Dashboard() {
         <div className="glass-panel chart-container">
           <h3><Droplets size={24} color="#38bdf8" style={{marginRight: 8}} /> กราฟความชื้น (%)</h3>
           
-          <CustomLegend payload={legendPayload} onHover={setHoveredRoom} />
+          <CustomLegend payload={legendPayload} onHover={setHoveredRoom} type="hum" />
           
           <div style={{ flex: 1, minHeight: 0 }}>
             <ResponsiveContainer width="100%" height="100%">
@@ -498,8 +449,7 @@ export default function Dashboard() {
                     return val;
                   }}
                 />
-                <YAxis yAxisId="left" stroke={leftAxisColor} tick={{fill: leftAxisColor, fontWeight: leftAxisWeight}} domain={['auto', 'auto']} style={{ filter: leftAxisFilter, transition: 'all 0.3s ease' }} />
-                <YAxis yAxisId="right" orientation="right" stroke={rightAxisColor} tick={{fill: rightAxisColor, fontWeight: rightAxisWeight}} domain={['auto', 'auto']} style={{ filter: rightAxisFilter, transition: 'all 0.3s ease' }} />
+                <YAxis stroke={leftAxisColor} tick={{fill: leftAxisColor, fontWeight: leftAxisWeight}} domain={['auto', 'auto']} style={{ filter: leftAxisFilter, transition: 'all 0.3s ease' }} />
                 <Tooltip 
                   contentStyle={{ 
                     backgroundColor: 'rgba(15, 23, 42, 0.65)', 
@@ -520,11 +470,8 @@ export default function Dashboard() {
                   const isHovered = hoveredRoom === room.id;
                   const isOthersHovered = hoveredRoom !== null && hoveredRoom !== room.id;
                   
-                  const yAxisId = room.id.includes('fridge') ? 'right' : 'left';
-                  
                   return (
                     <Line 
-                      yAxisId={yAxisId}
                       key={`${room.id}_hum`}
                       type="monotone" 
                       dataKey={`${room.id}_hum`} 

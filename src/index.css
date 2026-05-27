@@ -333,10 +333,11 @@ body {
 
 /* Custom Legend Styles */
 .custom-legend {
-  display: grid;
-  grid-template-columns: max-content max-content;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 8px 16px;
+  gap: 12px;
   padding-bottom: 20px;
   width: 100%;
 }
@@ -350,7 +351,7 @@ body {
   color: var(--text-main);
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 4px 8px; /* Tighter padding */
+  padding: 8px 16px; /* More breathing room */
   border-radius: 50px; /* Pill shape */
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   transition: all 0.2s;
@@ -365,17 +366,25 @@ body {
 
 .legend-text-container {
   display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 4px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
 }
 
 .legend-name {
   white-space: nowrap;
+  font-weight: 500;
+  font-size: 0.85em;
+  color: var(--text-muted);
 }
 
 .legend-axis {
   white-space: nowrap;
+  font-weight: 800;
+  font-size: 1.4em;
+  color: #fff;
+  letter-spacing: 0.5px;
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.25);
 }
 
 
@@ -467,88 +476,36 @@ body {
   }
   .custom-legend-item {
     font-size: 10px;
-    padding: 6px 10px;
+    padding: 8px 12px;
     gap: 4px; 
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
     width: 100%;
     height: auto;
-    min-height: 42px;
+    min-height: 48px;
   }
   
   .legend-text-container {
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     gap: 2px;
   }
   
   .legend-axis {
-    font-size: 0.9em;
-    opacity: 0.8;
+    font-size: 1.4em;
+    font-weight: 800;
+    opacity: 1;
+    color: #fff;
+    letter-spacing: 0.5px;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.25);
   }
   
   /* =========================================================
-     REORDER FOR MOBILE: Put Averages at the bottom
+     REORDER FOR MOBILE
      ========================================================= */
   .charts-grid-side-by-side {
-    order: 3;
     gap: 24px;
-  }
-
-  .averages-container {
-    order: 4;
-    margin-top: 32px;
-    margin-bottom: 0;
-  }
-
-  .averages-container h3 {
-    font-size: 1.1rem;
-    text-align: center;
-  }
-
-  /* Compact 2x2 Grid for Averages Cards */
-  .stats-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-
-  .stat-card {
-    padding: 12px;
-  }
-
-  .stat-title {
-    font-size: 0.8rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .stat-values-row {
-    flex-direction: column;
-    gap: 16px;
-    padding: 12px;
-    margin-top: 12px;
-  }
-
-  .stat-values-row > div {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-    width: 100%;
-  }
-
-  .stat-mini-stats {
-    width: 100%;
-    margin-top: 6px;
-  }
-
-  .stat-label {
-    font-size: 0.75rem;
-  }
-
-  .stat-val {
-    font-size: 1.1rem;
   }
 }
 
@@ -556,9 +513,5 @@ body {
 @media (max-width: 380px) {
   .room-toggles {
     grid-template-columns: 1fr;
-  }
-  
-  .stats-grid {
-    grid-template-columns: 1fr; /* Stack average cards on very tiny screens */
   }
 }
