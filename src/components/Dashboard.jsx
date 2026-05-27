@@ -266,6 +266,50 @@ export default function Dashboard() {
       });
   }, [visibleRooms, hoveredRoom, latestValues]);
 
+  const { tempTicks, humTicks } = useMemo(() => {
+    let globalTempMin = Infinity;
+    let globalTempMax = -Infinity;
+    let globalHumMin = Infinity;
+    let globalHumMax = -Infinity;
+
+    Object.entries(latestValues).forEach(([roomId, stats]) => {
+      if (visibleRooms[roomId]) {
+        if (stats.tempMin !== 'N/A') {
+          globalTempMin = Math.min(globalTempMin, parseFloat(stats.tempMin));
+        }
+        if (stats.tempMax !== 'N/A') {
+          globalTempMax = Math.max(globalTempMax, parseFloat(stats.tempMax));
+        }
+        if (stats.humMin !== 'N/A') {
+          globalHumMin = Math.min(globalHumMin, parseFloat(stats.humMin));
+        }
+        if (stats.humMax !== 'N/A') {
+          globalHumMax = Math.max(globalHumMax, parseFloat(stats.humMax));
+        }
+      }
+    });
+
+    const tTicks = [];
+    if (globalTempMin !== Infinity && globalTempMax !== -Infinity) {
+      const start = Math.floor(globalTempMin / 2) * 2;
+      const end = Math.ceil(globalTempMax / 2) * 2;
+      for (let i = start; i <= end; i += 2) {
+        tTicks.push(i);
+      }
+    }
+
+    const hTicks = [];
+    if (globalHumMin !== Infinity && globalHumMax !== -Infinity) {
+      const start = Math.floor(globalHumMin / 10) * 10;
+      const end = Math.ceil(globalHumMax / 10) * 10;
+      for (let i = start; i <= end; i += 10) {
+        hTicks.push(i);
+      }
+    }
+
+    return { tempTicks: tTicks, humTicks: hTicks };
+  }, [latestValues, visibleRooms]);
+
   if (loading && data.length === 0) {
     return <div className="loading">Loading dashboard data from Google Sheets...</div>;
   }
@@ -382,7 +426,13 @@ export default function Dashboard() {
                     return val;
                   }}
                 />
-                <YAxis stroke={leftAxisColor} tick={{fill: leftAxisColor, fontWeight: leftAxisWeight}} domain={['auto', 'auto']} style={{ filter: leftAxisFilter, transition: 'all 0.3s ease' }} />
+                <YAxis 
+                  stroke={leftAxisColor} 
+                  tick={{fill: leftAxisColor, fontWeight: leftAxisWeight}} 
+                  ticks={tempTicks.length > 0 ? tempTicks : undefined}
+                  domain={tempTicks.length > 0 ? [tempTicks[0], tempTicks[tempTicks.length - 1]] : ['auto', 'auto']}
+                  style={{ filter: leftAxisFilter, transition: 'all 0.3s ease' }} 
+                />
                 <Tooltip 
                   contentStyle={{ 
                     backgroundColor: 'rgba(15, 23, 42, 0.65)', 
@@ -449,7 +499,13 @@ export default function Dashboard() {
                     return val;
                   }}
                 />
-                <YAxis stroke={leftAxisColor} tick={{fill: leftAxisColor, fontWeight: leftAxisWeight}} domain={['auto', 'auto']} style={{ filter: leftAxisFilter, transition: 'all 0.3s ease' }} />
+                <YAxis 
+                  stroke={leftAxisColor} 
+                  tick={{fill: leftAxisColor, fontWeight: leftAxisWeight}} 
+                  ticks={humTicks.length > 0 ? humTicks : undefined}
+                  domain={humTicks.length > 0 ? [humTicks[0], humTicks[humTicks.length - 1]] : ['auto', 'auto']}
+                  style={{ filter: leftAxisFilter, transition: 'all 0.3s ease' }} 
+                />
                 <Tooltip 
                   contentStyle={{ 
                     backgroundColor: 'rgba(15, 23, 42, 0.65)', 
